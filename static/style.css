@@ -27,7 +27,7 @@
   --line: #E1E5EE;         /* borders */
   --wash: #F4F6FB;         /* light background areas */
   --paper: #FFFFFF;
-  --heart: #D93A55;        /* save to favorites */
+  --heart: #C52F4B;        /* save to favorites */
   --ok: #1F7A4D;
   --ok-light: #E6F4EC;
   --bad: #B42318;
@@ -552,7 +552,7 @@ input {
   font-family: var(--font-title);
   font-weight: 600;
   font-size: 76px;
-  color: #A3AABB;
+  color: var(--ink-soft);
 }
 
 .random-card h2 {
@@ -913,7 +913,7 @@ input {
 
 .evo-arrow {
   font-size: 30px;
-  color: #A3AABB;
+  color: var(--ink-soft);
 }
 
 

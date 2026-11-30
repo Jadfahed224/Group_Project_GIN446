@@ -67,10 +67,10 @@
     {% if messages %}
     <article class="container flash-area">
       {% for category, message in messages %}
-      <article class="flash flash-{{ 'error' if category == 'error' else 'success' }}" role="status">
+      <div class="flash flash-{{ 'error' if category == 'error' else 'success' }}" role="status">
         {{ icon("alert" if category == "error" else "check") }}
         <span>{{ message }}</span>
-      </article>
+      </div>
       {% endfor %}
     </article>
     {% endif %}
@@ -89,10 +89,10 @@
 
   <!-- Loading message, shown while the next page is loading -->
   <article class="loading" id="loading" hidden>
-    <article class="loading-box" role="status">
+    <div class="loading-box" role="status">
       <span class="spinner" aria-hidden="true"></span>
       <span>Looking up Pokémon...</span>
-    </article>
+    </div>
   </article>
 
   <script>
