@@ -736,6 +736,7 @@ input {
 
 .detail-info .dex {
   font-size: 18px;
+  color: var(--ink);
 }
 
 .detail-info h1 {
@@ -746,7 +747,7 @@ input {
 .genus {
   margin-bottom: 14px;
   font-size: 18px;
-  color: var(--ink-soft);
+  color: var(--ink);
 }
 
 /* chips sit on a colored band here, so they get a white background */
