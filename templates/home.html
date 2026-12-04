@@ -40,7 +40,8 @@
 </section>
 
 <section class="container types-section" id="types">
-  <h2> Browse by type</h2>
+  <h2>Browse by type</h2>
+  {% if types %}
   <p>Pick a type to see all Pokémon of that type</p>
 
   <article class="type-grid">
@@ -48,6 +49,10 @@
       <a class="type-tile type-{{ t }}" href="{{ url_for('type_page', name=t) }}" data-loading>{{ t | capitalize }}</a>
     {% endfor %}
   </article>
+  {% else %}
+  {# app.py sends an empty list when PokéAPI is not answering #}
+  <p class="flash flash-error" role="status">{{ icon("alert") }}<span>The types could not load because PokéAPI is not answering. Try again in a minute.</span></p>
+  {% endif %}
 </section>
 
 {% endblock %}
