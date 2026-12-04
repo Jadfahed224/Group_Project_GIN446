@@ -45,10 +45,10 @@
 {# Pokémon picture, or a gray icon when the API has no picture.
    The gray icon also waits hidden after the picture: if the picture link
    is broken (the evolution and favorites pictures are links we build
-   ourselves), onerror hides the picture and shows the icon instead. #}
+   ourselves), static/script.js hides the picture and shows the icon instead. #}
 {% macro sprite(url, name) -%}
 {% if url %}
-<img class="sprite" src="{{ url }}" alt="{{ nice(name) }}" loading="lazy" onerror="this.hidden = true; this.nextElementSibling.hidden = false;">
+<img class="sprite" src="{{ url }}" alt="{{ nice(name) }}" loading="lazy">
 <span class="no-image" role="img" aria-label="No picture for {{ nice(name) }}" hidden>{{ icon("image") }}</span>
 {% else %}
 <span class="no-image" role="img" aria-label="No picture for {{ nice(name) }}">{{ icon("image") }}</span>
