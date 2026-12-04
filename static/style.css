@@ -156,6 +156,12 @@ input {
   max-width: 64px;
 }
 
+/* the placeholder waits hidden behind a picture, and shows if the picture fails to load */
+.sprite[hidden],
+.no-image[hidden] {
+  display: none;
+}
+
 
 /* 3. Navigation bar */
 .nav {
@@ -805,6 +811,10 @@ input {
   height: 34px;
 }
 
+.stat > span {
+  white-space: nowrap;   /* "Sp. Defense" stays on one line */
+}
+
 .stat b {
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -1409,7 +1419,7 @@ input {
   }
 
   .stat {
-    grid-template-columns: 92px 34px 1fr;
+    grid-template-columns: 100px 34px 1fr;
   }
 
   .evolution {
