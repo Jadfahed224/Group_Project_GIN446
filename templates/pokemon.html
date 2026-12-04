@@ -10,7 +10,7 @@
                     stats        [{"name": "HP", "value": 35}, ...]
                     evolution    [{"id", "name", "image", "stage"}, ...]
                                  stage is 0, 1, 2... (Eevee has 8 Pokémon in stage 1)
-     favorite_ids is added to every template by app.py #}
+     favorite_ids  ids of this user's favorites, as text (empty for visitors) #}
 
 {# A short name, so the rest of this file can say p.name instead of pokemon.name #}
 {% set p = pokemon %}
@@ -49,9 +49,9 @@
             <span class="btn btn-saved">{{ icon("heart") }} Saved in your favorites</span>
           {% else %}
             <form action="{{ url_for('favorites_add') }}" method="post">
-              <input type="hidden" name="item_id" value="{{ p.id }}">
-              <input type="hidden" name="item_title" value="{{ p.name }}">
-              <input type="hidden" name="item_image" value="{{ p.image or '' }}">
+              {# The server only needs the number: it gets the name and picture itself. #}
+              <input type="hidden" name="pokemon_id" value="{{ p.id }}">
+              {# For visitors: after logging in, they come back to this page. #}
               <input type="hidden" name="next" value="{{ request.path }}">
               <button class="btn btn-heart" type="submit">{{ icon("heart") }} Save to favorites</button>
             </form>
