@@ -11,8 +11,8 @@
 
 {% block content %}
 <section class="auth-page">
-  <article class="container">
-    <article class="auth-card">
+  <div class="container">
+    <div class="auth-card">
       <h1>Log in</h1>
       <p class="sub">Log in to save Pokémon to your favorites</p>
 
@@ -27,22 +27,22 @@
         <input type="hidden" name="next" value="{{ next_page }}">
         {% endif %}
 
-        <article class="field">
+        <div class="field">
           <label for="email">Email</label>
           <input id="email" type="email" name="email" value="{{ email or '' }}" maxlength="120" autocomplete="email" required>
-        </article>
+        </div>
 
-        <article class="field">
+        <div class="field">
           <label for="password">Password</label>
           <input id="password" type="password" name="password" autocomplete="current-password" required>
-        </article>
+        </div>
 
         <button class="btn btn-primary btn-block" type="submit">Log in</button>
       </form>
 
       <p class="auth-switch">No account yet? <a href="{{ url_for('signup') }}">Sign up</a></p>
-    </article>
-  </article>
+    </div>
+  </div>
 </section>
 
 {% endblock %}

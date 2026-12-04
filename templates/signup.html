@@ -14,20 +14,20 @@
 {% block content %}
 {% set errors = errors or {} %}
 <section class="auth-page">
-  <article class="container">
-    <article class="auth-card">
+  <div class="container">
+    <div class="auth-card">
       <h1>Sign up</h1>
       <p class="sub">It takes a few seconds. We only ask for an email.</p>
 
       <form action="{{ url_for('signup') }}" method="post" novalidate>
 
-        <article class="field {{ 'has-error' if errors.email }}">
+        <div class="field {{ 'has-error' if errors.email }}">
           <label for="email">Email</label>
           <input id="email" type="email" name="email" value="{{ email or '' }}" maxlength="120" autocomplete="email" required>
           {% if errors.email %}<p class="field-error">{{ errors.email }}</p>{% endif %}
-        </article>
+        </div>
 
-        <article class="field {{ 'has-error' if errors.password }}">
+        <div class="field {{ 'has-error' if errors.password }}">
           <label for="password">Password</label>
           <input id="password" type="password" name="password" minlength="8" autocomplete="new-password" required>
           {% if errors.password %}
@@ -35,19 +35,19 @@
           {% else %}
             <p class="field-hint">At least 8 characters.</p>
           {% endif %}
-        </article>
+        </div>
 
-        <article class="field {{ 'has-error' if errors.confirm }}">
+        <div class="field {{ 'has-error' if errors.confirm }}">
           <label for="confirm">Confirm password</label>
           <input id="confirm" type="password" name="confirm" autocomplete="new-password" required>
           {% if errors.confirm %}<p class="field-error">{{ errors.confirm }}</p>{% endif %}
-        </article>
+        </div>
 
         <button class="btn btn-primary btn-block" type="submit">Create account</button>
       </form>
 
       <p class="auth-switch">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
-    </article>
-  </article>
+    </div>
+  </div>
 </section>
 {% endblock %}

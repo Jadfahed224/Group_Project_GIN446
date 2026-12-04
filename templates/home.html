@@ -6,7 +6,7 @@
 
 {% block content %}
 <section class="hero">
-  <article class="container hero-inner">
+  <div class="container hero-inner">
 
     <article>
       <h1>Find a Pokémon</h1>
@@ -36,7 +36,7 @@
         <a class="btn btn-ghost" href="{{ url_for('random_pokemon') }}" data-loading>{{ icon("dice") }} Random Pokémon</a>
       </article>
     </aside>
-  </article>
+  </div>
 </section>
 
 <section class="container types-section" id="types">
@@ -44,11 +44,11 @@
   {% if types %}
   <p>Pick a type to see all Pokémon of that type</p>
 
-  <article class="type-grid">
+  <div class="type-grid">
     {% for t in types %}
       <a class="type-tile type-{{ t }}" href="{{ url_for('type_page', name=t) }}" data-loading>{{ t | capitalize }}</a>
     {% endfor %}
-  </article>
+  </div>
   {% else %}
   {# app.py sends an empty list when PokéAPI is not answering #}
   <p class="flash flash-error" role="status">{{ icon("alert") }}<span>The types could not load because PokéAPI is not answering. Try again in a minute.</span></p>

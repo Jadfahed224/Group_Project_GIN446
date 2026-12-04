@@ -61,9 +61,9 @@
    The link uses the number: names like "Mr Mime" are not valid in the URL. #}
 {% macro pokemon_card(p) -%}
 <a class="card" href="{{ url_for('pokemon_page', name_or_id=p.id) }}" data-loading>
-  <article class="card-art {% if p.types %}type-{{ p.types[0] }}{% endif %}">
+  <div class="card-art {% if p.types %}type-{{ p.types[0] }}{% endif %}">
     {{ sprite(p.image, p.name) }}
-  </article>
+  </div>
   <article class="card-body">
     <span class="dex">{{ dex(p.id) }}</span>
     <h3>{{ nice(p.name) }}</h3>

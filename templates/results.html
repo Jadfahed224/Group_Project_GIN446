@@ -20,11 +20,11 @@
       {{ total }} Pokémon {{ "matches" if total == 1 else "match" }} “{{ query }}”.
     </p>
 
-    <article class="card-grid">
+    <div class="card-grid">
       {% for p in pokemons %}
         {{ pokemon_card(p) }}
       {% endfor %}
-    </article>
+    </div>
 
     {{ pager(page, total_pages, "search", q=query) }}
 
