@@ -5,11 +5,14 @@ The rest of the app never talks to PokéAPI directly. It only calls the
 functions in this file, and gets back small, simple dictionaries.
 """
 import time
+from concurrent.futures import ThreadPoolExecutor
+
 import requests
 
 BASE_URL = "https://pokeapi.co/api/v2"
 TIMEOUT = 5            # seconds: give up if PokéAPI does not answer in time
 CACHE_SECONDS = 3600   # keep answers in memory for one hour
+PARALLEL_CALLS = 10    # how many Pokémon cards we load at the same time
 SKIP_TYPES = ["unknown", "shadow", "stellar"]   # special types, not real ones
 SPRITE_URL = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon"
 STAT_NAMES = {
@@ -80,6 +83,12 @@ def _simplify(text):
     return result
 
 
+def _is_number(text):
+    """True for "25" or "0025". We only accept 0-9: str.isdigit() alone also
+    says yes to "²", and int("²") crashes."""
+    return text.isascii() and text.isdigit()
+
+
 def _english(entries, field):
     """Return the first English text in a PokéAPI list, or '' if none."""
     for entry in entries:
@@ -105,7 +114,7 @@ def find_species(name_or_id):
     Returns {"id", "name"} or None if it is not in our list."""
     text = str(name_or_id).strip().lower()
     for species in get_species_list():
-        if text.isdigit() and int(text) == species["id"]:
+        if _is_number(text) and int(text) == species["id"]:
             return species
         if text == species["name"]:
             return species
@@ -114,7 +123,7 @@ def find_species(name_or_id):
 
 def search(text):
     """All species whose name contains the text (or whose number is the text)."""
-    if text.isdigit():
+    if _is_number(text):
         species = find_species(text)
         if species is None:
             return []
@@ -198,13 +207,14 @@ def get_pokemon(pokemon_id):
 
 
 def get_cards(species_list):
-    """Turn a list of {"id", "name"} into full cards (adds image and types)."""
-    cards = []
-    for species in species_list:
-        pokemon = get_pokemon(species["id"])
-        if pokemon is not None:
-            cards.append(pokemon)
-    return cards
+    """Turn a list of {"id", "name"} into full cards (adds image and types).
+    The calls run 10 at a time: a page of 20 new Pokémon then takes about as
+    long as 2 calls instead of 20. On Render, gunicorn stops any request that
+    takes more than 30 seconds, and 20 slow calls in a row could pass that.
+    If one call fails, PokeAPIError still reaches app.py as before."""
+    with ThreadPoolExecutor(max_workers=PARALLEL_CALLS) as pool:
+        pokemons = list(pool.map(lambda species: get_pokemon(species["id"]), species_list))
+    return [pokemon for pokemon in pokemons if pokemon is not None]
 
 
 def get_evolution(chain_url):
