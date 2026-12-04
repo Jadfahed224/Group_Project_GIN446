@@ -3,4 +3,5 @@ __pycache__/
 *.db
 .env
 .venv/
+test_accounts_favorites.py
 test_pokeapi_routes.py
