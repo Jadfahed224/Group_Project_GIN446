@@ -1,9 +1,10 @@
 """
-PokeAPI -- a Flask web app (team project starter).
+Pokémon Finder -- GIN446 team project (group 5), a Flask web app.
 
-Content comes from an external API (see api_client.py). The only data stored
-is user accounts and their favorites (see models.py). Authentication is
-email + password with Flask sessions.
+Content comes from PokéAPI (see api_client.py). The only data we store is
+user accounts and their favorite Pokémon (see models.py). Every check on
+what the user sends is in validators.py. Authentication is email + password
+with Flask sessions.
 
 Run locally:   flask run --debug    ->   http://127.0.0.1:5000
 """
@@ -14,14 +15,31 @@ from functools import wraps
 
 from flask import (Flask, render_template, request, redirect, url_for,
                    session, flash, abort)
+from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash, check_password_hash
 
 from models import db, User, Favorite
 import api_client
-from validators import validate_signup, validate_login, validate_search
+from validators import (validate_signup, validate_login, validate_search,
+                        validate_type_name, validate_pokemon_ref, validate_pokemon_id)
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "dev-only-change-me")
+
+# Render sets RENDER=true on its servers, so we know when we are live.
+ON_RENDER = os.environ.get("RENDER") is not None
+
+# SECRET_KEY signs the session cookie. On Render it MUST come from the
+# environment: with a known key, anyone could make a cookie for any user.
+app.secret_key = os.environ.get("SECRET_KEY")
+if not app.secret_key:
+    if ON_RENDER:
+        raise RuntimeError("SECRET_KEY is not set. Add it in Render > your service > Environment.")
+    app.secret_key = "dev-only-change-me"   # only on our laptops
+
+# Session cookie settings
+app.config["SESSION_COOKIE_HTTPONLY"] = True     # JavaScript in the page cannot read it
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"    # other websites cannot send it with a form POST
+app.config["SESSION_COOKIE_SECURE"] = ON_RENDER  # live site: only sent over HTTPS
 
 
 def database_uri():
@@ -55,25 +73,34 @@ def log_in(user):
     """Start a fresh session for this user."""
     session.clear()
     session["user_id"] = user.id
-    session["user_email"] = user.email 
+    session["user_email"] = user.email
+
+def is_own_page(target):
+    """True only for a page of our own site, like "/favorites" or "/pokemon/25"."""
+    return (bool(target) and target.startswith("/")
+            and not target.startswith("//") and "\\" not in target)
+
+def safe_next(target):
+    """Where to go after logging in: the page asked for, if it is one of ours."""
+    return target if is_own_page(target) else url_for("home")
 
 def login_required(view):
-    """Put @login_required on a route: visitors are sent to the login page."""
+    """Put @login_required on a route: visitors are sent to the login page.
+    After they log in, they come back to the page they were on."""
     @wraps(view)
     def wrapped(*args, **kwargs):
         if current_user() is None:
-            session.clear()  
+            session.clear()
             flash("Log in to save Pokémon to your favorites.", "error")
-            next_page = request.path if request.method == "GET" else None
+            if request.method == "GET":
+                next_page = request.path              # e.g. /favorites
+            else:
+                next_page = request.form.get("next")  # e.g. the Pokémon page where "Save" was pressed
+            if not is_own_page(next_page):
+                next_page = None
             return redirect(url_for("login", next=next_page))
         return view(*args, **kwargs)
     return wrapped
-
-def safe_next(target):
-    """Where to go after logging in: only a page of our own site, like "/favorites"."""
-    if target and target.startswith("/") and not target.startswith("//") and "\\" not in target:
-        return target
-    return url_for("home")
 
 
 def nice(name):
@@ -99,7 +126,7 @@ def home():
     try:
         types = api_client.get_type_names()
     except api_client.PokeAPIError:
-        types = []   # PokéAPI is down: still show the page, without type buttons
+        types = []   # PokéAPI is down: still show the page, home.html explains why there are no types
     return render_template("home.html", types=types)
 
 
@@ -118,8 +145,8 @@ def search():
 
 @app.route("/type/<name>")
 def type_page(name):
-    name = name.lower()
-    if name not in api_client.get_type_names():
+    error, name = validate_type_name(name, api_client.get_type_names())
+    if error:
         abort(404)
     members = api_client.get_type_members(name)
     page_items, page, total_pages = paginate(members, request.args.get("page", 1, type=int))
@@ -130,7 +157,10 @@ def type_page(name):
 
 @app.route("/pokemon/<name_or_id>")
 def pokemon_page(name_or_id):
-    species = api_client.find_species(name_or_id)
+    error, text = validate_pokemon_ref(name_or_id)
+    if error:
+        abort(404)
+    species = api_client.find_species(text)
     if species is None:
         abort(404)
     data = api_client.get_pokemon_details(species["id"])
@@ -140,14 +170,19 @@ def pokemon_page(name_or_id):
     if current_user() is not None:
         saved = Favorite.query.filter_by(user_id=session["user_id"]).all()
         favorite_ids = {str(f.pokemon_id) for f in saved}
-    return render_template( "pokemon.html",pokemon=data,favorite_ids=favorite_ids)
-    
+    return render_template("pokemon.html", pokemon=data, favorite_ids=favorite_ids)
+
 
 
 @app.route("/random")
 def random_pokemon():
     species = random.choice(api_client.get_species_list())
     return redirect(url_for("pokemon_page", name_or_id=species["id"]))
+
+
+@app.errorhandler(400)
+def bad_request(error):
+    return render_template("400.html"), 400
 
 
 @app.errorhandler(404)
@@ -172,7 +207,7 @@ def signup():
             errors["email"] = "This email already has an account."
         if errors:
             return render_template("signup.html", errors=errors, email=email)
-        user = User(email=email,password_hash=generate_password_hash(request.form["password"]))
+        user = User(email=email, password_hash=generate_password_hash(request.form["password"]))
         db.session.add(user)
         db.session.commit()
         log_in(user)
@@ -186,10 +221,11 @@ def login():
     if request.method == "POST":
         errors, email = validate_login(request.form)
         if errors:
-            return render_template("login.html", email=email,error="Type your email and your password.")
+            return render_template("login.html", email=email, error="Type your email and your password.")
         user = User.query.filter_by(email=email).first()
-        if user is None or not check_password_hash(user.password_hash, request.form["password"]): # One message for both cases, so nobody can test which emails have an account.
-            return render_template("login.html", email=email,error="Wrong email or password. Check them and try again.")
+        # One message for both cases, so nobody can test which emails have an account.
+        if user is None or not check_password_hash(user.password_hash, request.form["password"]):
+            return render_template("login.html", email=email, error="Wrong email or password. Check them and try again.")
         log_in(user)
         flash("Welcome back!", "success")
         return redirect(safe_next(request.form.get("next")))
@@ -208,27 +244,34 @@ def logout():
 @app.route("/favorites")
 @login_required
 def favorites():
-    rows = (Favorite.query.filter_by(user_id=session["user_id"]).order_by(Favorite.saved_at.desc(), Favorite.id.desc()).all())
+    rows = (Favorite.query.filter_by(user_id=session["user_id"])
+            .order_by(Favorite.saved_at.desc(), Favorite.id.desc()).all())
     return render_template("favorites.html", favorites=rows)
 
 
 @app.route("/favorites/add", methods=["POST"])
 @login_required
 def favorites_add():
-    text = request.form.get("item_id", "").strip()
-    species = api_client.find_species(text) if text.isdigit() else None
+    error, pokemon_id = validate_pokemon_id(request.form.get("pokemon_id"))
+    species = api_client.find_species(pokemon_id) if error is None else None
     if species is None:
-        abort(400) # not a real Pokémon: nothing is saved
-    user_id = session["user_id"]
+        abort(400)   # not a real Pokémon: nothing is saved
+    user_id = session["user_id"]   # always the logged-in user, never an id from the form
     if Favorite.query.filter_by(user_id=user_id, pokemon_id=species["id"]).first():
-        flash("Already in your favorites.")
-    else:
-        db.session.add(Favorite(user_id=user_id,
-                                pokemon_id=species["id"],
-                                pokemon_name=species["name"],
-                                sprite_url=f"{api_client.SPRITE_URL}/{species['id']}.png"))
+        flash("Already in your favorites.", "error")
+        return redirect(url_for("favorites"))
+    db.session.add(Favorite(user_id=user_id,
+                            pokemon_id=species["id"],
+                            pokemon_name=species["name"],
+                            sprite_url=f"{api_client.SPRITE_URL}/{species['id']}.png"))
+    try:
         db.session.commit()
-        flash(f"{nice(species['name'])} is saved in your favorites.", "success")
+    except IntegrityError:
+        # Two clicks at the same time: the unique rule in models.py stops the second one.
+        db.session.rollback()
+        flash("Already in your favorites.", "error")
+        return redirect(url_for("favorites"))
+    flash(f"{nice(species['name'])} is saved in your favorites.", "success")
     return redirect(url_for("favorites"))
 
 
